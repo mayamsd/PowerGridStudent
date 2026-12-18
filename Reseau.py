@@ -1,4 +1,3 @@
-
 from Terrain import Terrain, Case
 from StrategieReseau import StrategieReseau, StrategieReseauAuto
 
@@ -34,19 +33,56 @@ class Reseau:
         self.strat = strat
 
     def valider_reseau(self) -> bool:
-        # TODO
-        return False
+        # il faut une entree qui existe
+        if self.noeud_entree not in self.noeuds:
+            return False
+        # chaque arc doit relier deux cases voisines
+        for (n1, n2) in self.arcs:
+            if n1 not in self.noeuds or n2 not in self.noeuds:
+                return False
+            l1, c1 = self.noeuds[n1]
+            l2, c2 = self.noeuds[n2]
+            if abs(l1 - l2) + abs(c1 - c2) != 1:
+                return False
+        # tous les noeuds doivent etre relies a l'entree
+        visites = [self.noeud_entree]
+        a_voir = [self.noeud_entree]
+        while len(a_voir) > 0:
+            n = a_voir.pop()
+            for (n1, n2) in self.arcs:
+                if n1 == n and n2 not in visites:
+                    visites.append(n2)
+                    a_voir.append(n2)
+                if n2 == n and n1 not in visites:
+                    visites.append(n1)
+                    a_voir.append(n1)
+        return len(visites) == len(self.noeuds)
 
     def valider_distribution(self, t: Terrain) -> bool:
-        # TODO
-        return False
+        if not self.valider_reseau():
+            return False
+        # l'entree du reseau doit etre sur l'entree du terrain
+        entree = t.get_entree()
+        if entree is None or self.noeuds[self.noeud_entree] != entree:
+            return False
+        # chaque client doit avoir un noeud
+        positions = list(self.noeuds.values())
+        for c in t.get_clients():
+            if c not in positions:
+                return False
+        return True
 
     def configurer(self, t: Terrain):
         self.noeud_entree, self.noeuds, self.arcs  = self.strat.configurer(t)
 
     def afficher(self) -> None:
-        # TODO
-        pass
+        print("Entree :", self.noeud_entree)
+        print("Noeuds :")
+        for n in self.noeuds:
+            print("  ", n, self.noeuds[n])
+        print("Arcs :")
+        for a in self.arcs:
+            print("  ", a)
 
     def afficher_avec_terrain(self, t: Terrain) -> None:
         for ligne, l in enumerate(t.cases):
@@ -85,4 +121,3 @@ class Reseau:
             else:
                 cout += 1
         return cout
-
